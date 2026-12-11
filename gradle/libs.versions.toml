@@ -2,7 +2,7 @@
 # Renovate groups updates from this file into one PR per family; patch updates auto-merge on green CI.
 
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotest = "6.2.7"
 # Drives a real kotlinc over source snippets, so the API's "this must not compile"
 # guarantees are tested rather than assumed. Used only by the compilationTest suite, which runs
@@ -14,7 +14,7 @@ ktlint-gradle = "15.0.1"
 # The ktlint engine itself, pinned independently of the Gradle plugin that drives it.
 ktlint = "1.8.0"
 detekt = "1.23.8"
-dokka = "2.3.0"
+dokka = "2.3.1"
 maven-publish = "0.37.0"
 
 [libraries]
