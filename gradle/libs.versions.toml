@@ -9,7 +9,7 @@ kotest = "6.2.7"
 kotlin-compile-testing = "0.14.0"
 kover = "0.9.11"
 binary-compatibility-validator = "0.18.2"
-ktlint-gradle = "14.2.0"
+ktlint-gradle = "15.0.1"
 # The ktlint engine itself, pinned independently of the Gradle plugin that drives it.
 ktlint = "1.8.0"
 detekt = "1.23.8"
