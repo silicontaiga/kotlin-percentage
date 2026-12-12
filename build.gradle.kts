@@ -5,6 +5,7 @@ import io.gitlab.arturbosch.detekt.Detekt
 import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -26,11 +27,21 @@ kotlin {
 
     jvmToolchain(21)
 
+    // Pins the Kotlin language and API version instead of letting them follow the compiler. A
+    // library compiled for Kotlin X can be used from Kotlin X-1 onward, so this sets consumers'
+    // minimum Kotlin version (currently 2.2), and a compiler upgrade alone no longer raises it.
+    // 2.3 is the lowest version the current compiler accepts without a deprecation warning,
+    // which allWarningsAsErrors would turn into a failure. When a compiler upgrade deprecates
+    // it, raise it then, as a deliberate change for consumers.
+    coreLibrariesVersion = "2.3.0"
+
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
         // Compile against the Java 11 API, not just to Java 11 bytecode: without this
         // a newer JDK's methods would link fine here and fail on a consumer's Java 11.
         freeCompilerArgs.add("-Xjdk-release=11")
+        languageVersion = KotlinVersion.KOTLIN_2_3
+        apiVersion = KotlinVersion.KOTLIN_2_3
         allWarningsAsErrors = true
     }
 }
