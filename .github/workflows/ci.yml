@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
-          java-version: 25
+          java-version: 21
 
       # Guards against a tampered gradle-wrapper.jar
       - uses: gradle/actions/wrapper-validation@v6.5.0
@@ -54,7 +54,8 @@ jobs:
 
   # Proves the Java 11 bytecode floor rather than assuming it: the same suite,
   # executed on each supported JVM. Gradle itself always runs on 21; only the
-  # test JVM varies (-PtestJavaVersion).
+  # test JVM varies (-PtestJavaVersion). The compilationTest suite is not part of
+  # `test`: it needs Java 17+ and runs once, in the check job above.
   compatibility:
     name: test on Java ${{ matrix.java }}
     runs-on: ubuntu-latest

@@ -5,7 +5,8 @@
 kotlin = "2.4.21"
 kotest = "6.2.7"
 # Drives a real kotlinc over source snippets, so the API's "this must not compile"
-# guarantees are tested rather than assumed. Test-only; never on the consumer classpath.
+# guarantees are tested rather than assumed. Used only by the compilationTest suite, which runs
+# on the toolchain JDK because kctfork 0.16+ needs a Java 17+ runtime; never on the consumer classpath.
 kotlin-compile-testing = "0.14.0"
 kover = "0.9.11"
 binary-compatibility-validator = "0.18.2"
