@@ -110,7 +110,7 @@ listOf("compilationTestCompileClasspath", "compilationTestRuntimeClasspath").for
 
 val javaToolchains = extensions.getByType<JavaToolchainService>()
 
-// CI passes -PtestJavaVersion=11|17 so the Java 11 bytecode floor is proven on every
+// CI passes -PtestJavaVersion=11|17|25 so the Java 11 bytecode floor is proven on every
 // supported JVM rather than assumed; locally the toolchain JDK runs the tests. Only the
 // `test` suite moves: the compilation tests always run on the toolchain JDK.
 val testJavaVersion: Provider<String> = providers.gradleProperty("testJavaVersion")
