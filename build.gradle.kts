@@ -70,28 +70,62 @@ dependencies {
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotest.property)
-    testImplementation(libs.kotlin.compile.testing)
-    testImplementation(libs.kotlin.compiler.embeddable)
 }
 
 // ---------------------------------------------------------------------------
 // Testing — Kotest on the JUnit Platform
 // ---------------------------------------------------------------------------
 
+testing {
+    suites {
+        // The API's negative space — spellings that must not compile — proven by running a
+        // real kotlinc over snippets. It is a separate suite because kctfork needs a Java 17+
+        // runtime, and because what it proves is a property of the compiler and the API
+        // signatures, not of the JVM it runs on: running it once, on the toolchain JDK, is
+        // enough. Its bytecode still targets 11, like everything else here.
+        register<JvmTestSuite>("compilationTest") {
+            dependencies {
+                implementation(project())
+                implementation(libs.kotest.runner.junit5)
+                implementation(libs.kotest.assertions.core)
+                implementation(libs.kotlin.compile.testing)
+                implementation(libs.kotlin.compiler.embeddable)
+            }
+        }
+    }
+}
+
+// Gradle picks dependency variants by the JVM a classpath will run on, and assumes that is
+// the bytecode target (11). kctfork is published for Java 17+ runtimes only, so it would not
+// resolve. The compilation tests always run on the toolchain JDK, so their classpaths say
+// exactly that. Only variant selection changes; the bytecode target stays 11.
+listOf("compilationTestCompileClasspath", "compilationTestRuntimeClasspath").forEach { name ->
+    configurations.named(name) {
+        attributes.attributeProvider(
+            TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE,
+            java.toolchain.languageVersion.map { it.asInt() },
+        )
+    }
+}
+
 val javaToolchains = extensions.getByType<JavaToolchainService>()
 
-// CI passes -PtestJavaVersion=11|17|21 so the Java 11 bytecode floor is proven on
-// every supported JVM rather than assumed; locally the toolchain JDK runs the tests.
+// CI passes -PtestJavaVersion=11|17|25 so the Java 11 bytecode floor is proven on every
+// supported JVM rather than assumed; locally the toolchain JDK runs the tests. Only the
+// `test` suite moves: the compilation tests always run on the toolchain JDK.
 val testJavaVersion: Provider<String> = providers.gradleProperty("testJavaVersion")
 
-tasks.withType<Test>().configureEach {
-    useJUnitPlatform()
+tasks.test {
     if (testJavaVersion.isPresent) {
         javaLauncher =
             javaToolchains.launcherFor {
                 languageVersion = JavaLanguageVersion.of(testJavaVersion.get())
             }
     }
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
     testLogging {
         events("failed", "skipped")
         exceptionFormat = TestExceptionFormat.FULL
@@ -103,6 +137,16 @@ tasks.withType<Test>().configureEach {
 // ---------------------------------------------------------------------------
 
 kover {
+    currentProject {
+        // The compilation tests compile snippets but never execute library code, so they
+        // contribute nothing to coverage; the `test` suite alone must reach 100%.
+        instrumentation {
+            disabledForTestTasks.add("compilationTest")
+        }
+        sources {
+            excludedSourceSets.add("compilationTest")
+        }
+    }
     reports {
         total {
             xml { onCheck = true } // consumed by the Codecov upload in ci.yml
@@ -146,6 +190,8 @@ ktlint {
 
 detekt {
     buildUponDefaultConfig = true
+    // detekt's default sources are only src/{main,test}/{java,kotlin}.
+    source.from("src/compilationTest/kotlin")
     config.setFrom(files("$rootDir/detekt.yml"))
     // detekt-formatting is deliberately absent: ktlint owns formatting.
 }
@@ -161,9 +207,11 @@ tasks.withType<Detekt>().configureEach {
     }
 }
 
-// `./gradlew check` locally must equal CI: tests, coverage gate, ABI, ktlint, detekt.
+// `./gradlew check` locally must equal CI: tests, compilation tests, coverage gate, ABI,
+// ktlint, detekt. Gradle wires only the default `test` suite into `check` by itself.
 tasks.check {
     dependsOn(tasks.koverVerify)
+    dependsOn(testing.suites.named("compilationTest"))
 }
 
 // ---------------------------------------------------------------------------

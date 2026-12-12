@@ -18,7 +18,7 @@ ij_kotlin_packages_to_use_import_on_demand = unset
 
 max_line_length = 140
 
-[src/test/kotlin/**.kt]
+[src/{test,compilationTest}/kotlin/**.kt]
 # A Kotest spec is `class FooTest : FunSpec({ … })`. Because the lambda is
 # multiline, the class-signature rule wants the supertype on its own line, which
 # mangles the idiom for every spec in the suite.
